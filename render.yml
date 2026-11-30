@@ -1,0 +1,59 @@
+name: Render Kindle Huangli
+
+on:
+  schedule:
+    # 每 3 小时刷新天气（UTC；对应北京时间 08/11/14/17/20/23/02/05 点）
+    - cron: "0 */3 * * *"
+    # 北京时间 00:10 额外跑一次，生成「当天日期」的图，供设备 00:30 唤醒翻页
+    # 只靠 3 小时间隔会在 23:00 生成昨天的日期，导致零点无法翻页
+    - cron: "10 16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: huangli-render
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install CJK fonts and Pillow
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+          python -m pip install --quiet "Pillow>=10.0"
+
+      - name: Verify font loading
+        run: |
+          python -c "from huangli import F; print('font:', F('song', 32).getname())"
+          python huangli.py --selftest
+
+      - name: Render latest.png in Asia/Shanghai time
+        run: |
+          python huangli.py \
+            --city "上海" \
+            --lat 31.2304 --lon 121.4737 \
+            --date "$(TZ=Asia/Shanghai date +%F)" \
+            --time "$(TZ=Asia/Shanghai date +%H:%M)" \
+            --out output/latest.png
+
+      - name: Commit refreshed image
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add output/latest.png
+          if git diff --quiet --cached; then
+            echo "Image unchanged, skip commit."
+          else
+            git commit -m "chore: refresh huangli $(TZ=Asia/Shanghai date +'%F %H:%M')"
+            git push
+          fi
