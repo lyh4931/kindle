@@ -490,11 +490,11 @@ def render(data: dict, path: str) -> None:
     text(d, 210, 676, hl["pengzu_gan"] + "　" + hl["pengzu_zhi"], F("song", 26))
     rule(d, 722)
 
-    # 时间与时辰
+    # 中国时辰
+    # 墨水屏屏保是静态图，不显示走秒时钟；只展示当前时辰及其对应时段。
     sc, s0, s1 = shichen(hh)
-    text(d, 64, 736, f"{hh:02d}:{mm:02d}", F("deng", 74))
-    text(d, 340, 748, sc + "时 · " + f"{s0:02d}:00–{s1:02d}:00", F("kai", 38))
-    text(d, 340, 798, "更新于 " + f"{hh:02d}:{mm:02d}" + "　下次刷新 " + data["next_update"], F("song", 24))
+    text(d, 64, 732, sc + "时", F("deng", 64))
+    text(d, 320, 748, f"{s0:02d}:00 – {s1:02d}:00", F("kai", 40))
     rule(d, 826)
 
     # 天气
